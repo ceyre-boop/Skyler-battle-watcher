@@ -5,9 +5,13 @@ and records the results.
 
 ## Status
 
-**Gate 1 — capture.** Not a site yet. One script connects to the live and dumps every
-battle event to a JSONL file. Nothing is built on top until a real battle proves the
-final score and winner are recoverable from that log.
+**Gate 1 — capture. PASSED** (2026-12-09). Four battles captured on a live run; scores,
+placings, winner and handles all recoverable from the raw log.
+
+**Gate 2 — parse.** `parse_battles.py` turns the raw logs into one row per battle.
+
+Not a site yet. Nothing is built on top of the parser until it has run across more than
+one night of battles.
 
 ## Why not the official TikTok API
 
@@ -50,15 +54,31 @@ Output lands in `logs/<handle>_<utc timestamp>.jsonl`, one JSON object per line.
 Events are written raw rather than parsed. The exact field shape isn't knowable until a
 real battle runs through it; the schema gets written from the log, not guessed ahead of it.
 
-## Gate 1 passes when
+## Parsing
 
-A log from one real PK battle contains both sides' final scores and which side won.
+```bash
+python parse_battles.py              # reads ./logs, writes battles.csv
+python parse_battles.py logs --json  # also writes battles.json
+```
 
-If it does, the tracker site is plumbing on top of this.
-If it doesn't, that was one evening, not a frontend.
+Output, one row per battle: `battle_id, opened_utc, status, winner, owner_place,
+owner_score, opponents, all_scores`.
+
+## What the first real log showed
+
+- Battles are **four-way**, not head-to-head. The result is a placing out of four, not a
+  W/L. The tracker should show placing and score.
+- `teamTotalScore` in the `armies` event is the running score; the last snapshot before
+  `FINISH` is the final score.
+- Anchor handles are not in a tidy field. They appear on user objects scattered through
+  the stream, so `parse_battles.py` walks everything and builds an id -> handle map.
+- Scores update continuously (~130 snapshots per battle), so a live score bar is
+  available later at no extra cost.
+- A battle still running has an `OPEN` with no `FINISH`; it is marked `in_progress` and
+  its score is current, not final.
 
 ## Later
 
-- Parse the JSONL into a battle record (opponent, score, winner, duration)
+- Run across more nights, confirm the parser holds
 - Store records, build the tracker front end
 - Manual bracket mode for TABOOST events, where TikTok has no idea who is facing who

@@ -1,0 +1,184 @@
+"""
+Gate 2: turn raw battle logs into one clean row per battle.
+
+Reads the JSONL files written by log_battles.py and produces a table:
+date, opponents, scores, placing, winner.
+
+    python parse_battles.py                      # reads ./logs, writes battles.csv
+    python parse_battles.py logs --out out.csv
+    python parse_battles.py logs --json          # also dump battles.json
+"""
+
+import argparse
+import csv
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+OWNER = "skylerclarkk"  # whose tracker this is
+
+
+def load(paths):
+    for path in paths:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    yield json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+
+
+def resolve_names(rows):
+    """Anchor handles aren't in a tidy field — they appear on user objects
+    scattered through the stream. Walk everything and collect id -> handle."""
+    names = {}
+
+    def scan(node):
+        if isinstance(node, dict):
+            uid = str(
+                node.get("id")
+                or node.get("idStr")
+                or node.get("userId")
+                or node.get("userIdStr")
+                or ""
+            )
+            handle = node.get("uniqueId") or node.get("displayId")
+            if uid and handle:
+                names.setdefault(uid, handle)
+            for value in node.values():
+                scan(value)
+        elif isinstance(node, list):
+            for value in node:
+                scan(value)
+
+    for row in rows:
+        scan(row.get("data"))
+    return names
+
+
+def build(rows, names):
+    """Group the stream into battles. Score comes from the last armies
+    snapshot seen for that battleId — TikTok sends a running total, so the
+    final snapshot is the final score."""
+    battles = {}
+
+    for row in rows:
+        data = row.get("data") or {}
+        bid = str(data.get("battleId") or "")
+        if not bid or bid == "0":
+            continue
+        b = battles.setdefault(
+            bid,
+            {"battle_id": bid, "opened": None, "finished": None, "teams": {}},
+        )
+
+        if row["kind"] == "battle":
+            action = data.get("action")
+            if action == "OPEN" and b["opened"] is None:
+                b["opened"] = row["ts"]
+            elif action == "FINISH":
+                b["finished"] = row["ts"]
+
+        elif row["kind"] == "armies":
+            for team in data.get("teamArmies") or []:
+                tid = str(team.get("teamId") or "")
+                if not tid or tid == "0":
+                    continue
+                b["teams"][tid] = int(team.get("teamTotalScore") or 0)
+
+    out = []
+    for b in battles.values():
+        if not b["teams"]:
+            continue
+        standing = sorted(b["teams"].items(), key=lambda kv: kv[1], reverse=True)
+        players = [
+            {
+                "place": i + 1,
+                "handle": names.get(tid, tid),
+                "user_id": tid,
+                "score": score,
+            }
+            for i, (tid, score) in enumerate(standing)
+        ]
+
+        top = standing[0][1]
+        tied = [p for p in players if p["score"] == top]
+        winner = "TIE" if len(tied) > 1 else players[0]["handle"]
+
+        mine = next((p for p in players if p["handle"] == OWNER), None)
+
+        out.append(
+            {
+                "battle_id": b["battle_id"],
+                "opened_utc": b["opened"],
+                "finished_utc": b["finished"],
+                "status": "finished" if b["finished"] else "in_progress",
+                "players": players,
+                "winner": winner,
+                "owner_place": mine["place"] if mine else None,
+                "owner_score": mine["score"] if mine else None,
+                "owner_won": bool(mine and mine["place"] == 1 and winner != "TIE"),
+                "opponents": [p["handle"] for p in players if p["handle"] != OWNER],
+            }
+        )
+
+    out.sort(key=lambda b: b["opened_utc"] or "")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("logdir", nargs="?", default="logs")
+    ap.add_argument("--out", default="battles.csv")
+    ap.add_argument("--json", action="store_true", help="also write battles.json")
+    args = ap.parse_args()
+
+    paths = sorted(Path(args.logdir).glob("*.jsonl"))
+    if not paths:
+        raise SystemExit(f"no .jsonl files in {args.logdir}/")
+
+    rows = list(load(paths))
+    names = resolve_names(rows)
+    battles = build(rows, names)
+
+    with open(args.out, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(
+            ["battle_id", "opened_utc", "status", "winner",
+             "owner_place", "owner_score", "opponents", "all_scores"]
+        )
+        for b in battles:
+            w.writerow([
+                b["battle_id"],
+                b["opened_utc"],
+                b["status"],
+                b["winner"],
+                b["owner_place"],
+                b["owner_score"],
+                ", ".join(b["opponents"]),
+                "; ".join(f"{p['handle']}:{p['score']}" for p in b["players"]),
+            ])
+
+    if args.json:
+        Path("battles.json").write_text(
+            json.dumps(battles, indent=2), encoding="utf-8"
+        )
+
+    # summary
+    done = [b for b in battles if b["status"] == "finished"]
+    wins = sum(1 for b in done if b["owner_won"])
+    print(f"{len(paths)} log file(s) -> {len(battles)} battle(s)")
+    print(f"{OWNER}: {wins}W / {len(done) - wins}L across {len(done)} finished\n")
+    for b in battles:
+        flag = "" if b["status"] == "finished" else "  (in progress)"
+        when = (b["opened_utc"] or "")[:16].replace("T", " ")
+        print(f"  {when}  place {b['owner_place']}  "
+              f"{b['owner_score']:>8}  vs {', '.join(b['opponents'])}{flag}")
+    print(f"\nwrote {args.out}" + (" and battles.json" if args.json else ""))
+
+
+if __name__ == "__main__":
+    main()
