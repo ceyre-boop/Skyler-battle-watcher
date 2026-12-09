@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyler — Battle Record</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#141821; --panel-2:#1b2029; --line:#262c38;
+    --ink:#eef1f6; --dim:#8c95a6; --faint:#5d6778;
+    --gold:#f2c14e; --win:#49c17f; --live:#ff4d6d; --me:#6ea8ff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:28px 18px 64px}
+
+  header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-size:21px;margin:0;letter-spacing:-.01em}
+  .handle{color:var(--me);font-weight:600}
+  .updated{color:var(--faint);font-size:12px;margin-left:auto}
+
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:26px}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .tile .n{font-size:24px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .tile .l{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;margin-top:3px}
+  .tile.w .n{color:var(--win)}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:16px;margin-bottom:12px;
+  }
+  .card.live{border-color:#3d2733;background:linear-gradient(180deg,#1a1016,var(--panel))}
+  .card.won{border-color:#1f3d2d}
+
+  .chead{display:flex;align-items:center;gap:9px;margin-bottom:13px}
+  .when{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+  .badge{
+    font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    padding:3px 8px;border-radius:999px;
+  }
+  .badge.won{background:rgba(73,193,127,.14);color:var(--win)}
+  .badge.lost{background:rgba(140,149,166,.12);color:var(--dim)}
+  .badge.live{background:rgba(255,77,109,.15);color:var(--live)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--live);display:inline-block;
+       margin-right:5px;vertical-align:1px;animation:p 1.4s ease-in-out infinite}
+  @keyframes p{0%,100%{opacity:1}50%{opacity:.25}}
+
+  .row{display:flex;align-items:center;gap:10px;padding:7px 0}
+  .row + .row{border-top:1px solid rgba(255,255,255,.035)}
+  .pl{
+    width:21px;height:21px;border-radius:6px;flex:none;
+    display:grid;place-items:center;font-size:11px;font-weight:700;
+    background:var(--panel-2);color:var(--faint);
+  }
+  .row.first .pl{background:rgba(242,193,78,.16);color:var(--gold)}
+  .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  .row.mine .nm{color:var(--me);font-weight:650}
+  .sc{font-variant-numeric:tabular-nums;font-size:13.5px;color:var(--dim)}
+  .row.first .sc{color:var(--ink);font-weight:600}
+
+  .bar{height:3px;border-radius:2px;background:var(--panel-2);margin-top:5px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--faint);border-radius:2px}
+  .row.first .bar i{background:var(--gold)}
+  .row.mine .bar i{background:var(--me)}
+  .cell{flex:1;min-width:0}
+
+  .empty{color:var(--dim);text-align:center;padding:48px 0}
+  footer{color:var(--faint);font-size:12px;margin-top:26px;text-align:center}
+  @media(max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Battle Record — <span class="handle" id="owner">@skylerclarkk</span></h1>
+    <span class="updated" id="updated"></span>
+  </header>
+  <div class="tiles" id="tiles"></div>
+  <div id="list"></div>
+  <footer>PK battle results read from TikTok LIVE · refreshes every 20s</footer>
+</div>
+
+<script>
+const OWNER = "skylerclarkk";
+const fmt = n => n.toLocaleString("en-US");
+
+function timeOf(iso){
+  if(!iso) return "";
+  return new Date(iso).toLocaleString("en-US",
+    {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
+}
+
+function render(battles){
+  battles = battles.slice().reverse(); // newest first
+
+  const done = battles.filter(b => b.status === "finished");
+  const wins = done.filter(b => b.owner_won).length;
+  const best = battles.reduce((m,b) => Math.max(m, b.owner_score || 0), 0);
+
+  document.getElementById("tiles").innerHTML = `
+    <div class="tile w"><div class="n">${wins}</div><div class="l">Wins</div></div>
+    <div class="tile"><div class="n">${done.length - wins}</div><div class="l">Losses</div></div>
+    <div class="tile"><div class="n">${battles.length}</div><div class="l">Battles</div></div>
+    <div class="tile"><div class="n">${fmt(best)}</div><div class="l">Best score</div></div>`;
+
+  document.getElementById("list").innerHTML = battles.length ? battles.map(b => {
+    const live = b.status !== "finished";
+    const top  = Math.max(...b.players.map(p => p.score), 1);
+    const badge = live
+      ? `<span class="badge live"><span class="dot"></span>Live</span>`
+      : b.owner_won
+        ? `<span class="badge won">Won</span>`
+        : `<span class="badge lost">Place ${b.owner_place ?? "—"}</span>`;
+
+    const rows = b.players.map(p => `
+      <div class="row ${p.place===1?"first":""} ${p.handle===OWNER?"mine":""}">
+        <div class="pl">${p.place}</div>
+        <div class="cell">
+          <div style="display:flex;gap:10px;align-items:baseline">
+            <span class="nm">@${p.handle}</span>
+            <span class="sc">${fmt(p.score)}</span>
+          </div>
+          <div class="bar"><i style="width:${(p.score/top*100).toFixed(1)}%"></i></div>
+        </div>
+      </div>`).join("");
+
+    return `<div class="card ${live?"live":(b.owner_won?"won":"")}">
+      <div class="chead"><span class="when">${timeOf(b.opened_utc)}</span>${badge}</div>
+      ${rows}
+    </div>`;
+  }).join("") : `<div class="empty">No battles recorded yet.</div>`;
+
+  document.getElementById("updated").textContent =
+    "updated " + new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit"});
+}
+
+async function load(){
+  try{
+    const r = await fetch("battles.json?t=" + Date.now(), {cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    render(await r.json());
+  }catch(e){
+    document.getElementById("list").innerHTML =
+      `<div class="empty">Can't read <code>battles.json</code>.<br>
+       Run <code>python3 parse_battles.py logs --json</code> first.</div>`;
+  }
+}
+load();
+setInterval(load, 20000);
+</script>
+</body>
+</html>

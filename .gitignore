@@ -5,3 +5,4 @@ __pycache__/
 .env
 battles.csv
 battles.json
+site/battles.json

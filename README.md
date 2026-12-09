@@ -8,10 +8,13 @@ and records the results.
 **Gate 1 — capture. PASSED** (2026-12-09). Four battles captured on a live run; scores,
 placings, winner and handles all recoverable from the raw log.
 
-**Gate 2 — parse.** `parse_battles.py` turns the raw logs into one row per battle.
+**Gate 2 — parse. PASSED.** `parse_battles.py` turns the raw logs into one row per battle.
 
-Not a site yet. Nothing is built on top of the parser until it has run across more than
-one night of battles.
+**Gate 3 — the tracker page.** `site/index.html` renders the record: W/L, best score, and
+every battle with placing, scores and opponents. Live battles show as in-progress.
+
+Still single-creator and still run by hand. Multi-creator and always-on hosting stay
+gated until this holds across several nights.
 
 ## Why not the official TikTok API
 
@@ -63,6 +66,18 @@ python parse_battles.py logs --json  # also writes battles.json
 
 Output, one row per battle: `battle_id, opened_utc, status, winner, owner_place,
 owner_score, opponents, all_scores`.
+
+## The page
+
+```bash
+python3 parse_battles.py logs --json   # refreshes site/battles.json
+cd site && python3 -m http.server 8000 # open http://localhost:8000
+```
+
+`site/` is a single static page with no build step and no dependencies — it reads
+`battles.json` sitting next to it and re-reads every 20 seconds, so leaving it open
+during a live session tracks the running battle. It deploys as-is to GitHub Pages,
+Vercel or anything else that serves static files.
 
 ## What the first real log showed
 

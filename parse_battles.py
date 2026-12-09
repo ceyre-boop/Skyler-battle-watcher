@@ -133,7 +133,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("logdir", nargs="?", default="logs")
     ap.add_argument("--out", default="battles.csv")
-    ap.add_argument("--json", action="store_true", help="also write battles.json")
+    ap.add_argument("--json", action="store_true",
+                    help="also write battles.json (and site/battles.json for the page)")
     args = ap.parse_args()
 
     paths = sorted(Path(args.logdir).glob("*.jsonl"))
@@ -162,10 +163,15 @@ def main():
                 "; ".join(f"{p['handle']}:{p['score']}" for p in b["players"]),
             ])
 
+    wrote_json = []
     if args.json:
-        Path("battles.json").write_text(
-            json.dumps(battles, indent=2), encoding="utf-8"
-        )
+        targets = [Path("battles.json")]
+        if Path("site").is_dir():
+            # the tracker page reads this one
+            targets.append(Path("site/battles.json"))
+        for t in targets:
+            t.write_text(json.dumps(battles, indent=2), encoding="utf-8")
+            wrote_json.append(str(t))
 
     # summary
     done = [b for b in battles if b["status"] == "finished"]
@@ -177,7 +183,7 @@ def main():
         when = (b["opened_utc"] or "")[:16].replace("T", " ")
         print(f"  {when}  place {b['owner_place']}  "
               f"{b['owner_score']:>8}  vs {', '.join(b['opponents'])}{flag}")
-    print(f"\nwrote {args.out}" + (" and battles.json" if args.json else ""))
+    print("\nwrote " + ", ".join([args.out] + wrote_json))
 
 
 if __name__ == "__main__":
