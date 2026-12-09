@@ -13,8 +13,16 @@ placings, winner and handles all recoverable from the raw log.
 **Gate 3 — the tracker page.** `site/index.html` renders the record: W/L, best score, and
 every battle with placing, scores and opponents. Live battles show as in-progress.
 
-Still single-creator and still run by hand. Multi-creator and always-on hosting stay
-gated until this holds across several nights.
+**Live page data.** While `log_battles.py` runs it keeps `site/battles.json` current:
+rebuilt from the in-memory event stream (earlier logs are loaded once at startup, so the
+full record stays), at most once every 5 seconds and only when the result changed,
+written to a temp file and renamed so the page never reads a half-written file. A failed
+rebuild is logged and the connection stays up. The raw JSONL is unchanged and stays the
+source of truth; `parse_battles.py` produces the same file from it byte for byte. Turn
+it off with `python log_battles.py --no-live-json`.
+
+Still single-creator. Multi-creator and always-on hosting stay gated until this holds
+across several nights.
 
 ## Why not the official TikTok API
 
@@ -70,7 +78,8 @@ owner_score, opponents, all_scores`.
 ## The page
 
 ```bash
-python3 parse_battles.py logs --json   # refreshes site/battles.json
+python3 log_battles.py                 # keeps site/battles.json current while live
+python3 parse_battles.py logs --json   # or refresh it by hand from the logs
 cd site && python3 -m http.server 8000 # open http://localhost:8000
 ```
 

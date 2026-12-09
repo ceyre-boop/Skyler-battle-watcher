@@ -12,6 +12,7 @@ date, opponents, scores, placing, winner.
 import argparse
 import csv
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -31,10 +32,8 @@ def load(paths):
                     continue
 
 
-def resolve_names(rows):
-    """Anchor handles aren't in a tidy field — they appear on user objects
-    scattered through the stream. Walk everything and collect id -> handle."""
-    names = {}
+def collect_names(row, names):
+    """Add any id -> handle pairs found in one row to `names` (first seen wins)."""
 
     def scan(node):
         if isinstance(node, dict):
@@ -54,9 +53,65 @@ def resolve_names(rows):
             for value in node:
                 scan(value)
 
+    scan(row.get("data"))
+
+
+def resolve_names(rows):
+    """Anchor handles aren't in a tidy field — they appear on user objects
+    scattered through the stream. Walk everything and collect id -> handle."""
+    names = {}
     for row in rows:
-        scan(row.get("data"))
+        collect_names(row, names)
     return names
+
+
+def is_battle_row(row):
+    """True if build() would use this row (it carries a real battleId)."""
+    bid = str((row.get("data") or {}).get("battleId") or "")
+    return bool(bid) and bid != "0"
+
+
+def render_json(battles):
+    """The exact bytes written to battles.json."""
+    return json.dumps(battles, indent=2).encode("utf-8")
+
+
+def write_atomic(path, data):
+    """Write bytes to a temp file next to `path`, then rename over it, so a
+    reader never sees a half-written file."""
+    path = Path(path)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        with open(tmp, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+class LiveBattles:
+    """Keeps what build() needs in memory as events arrive, so the battle
+    list can be rebuilt without re-reading the log from disk."""
+
+    def __init__(self):
+        self.names = {}
+        self.battle_rows = []
+        self.dirty = False
+
+    def add(self, row):
+        before = len(self.names)
+        collect_names(row, self.names)
+        if is_battle_row(row):
+            self.battle_rows.append(row)
+            self.dirty = True
+        elif len(self.names) != before:
+            self.dirty = True
+
+    def battles(self):
+        return build(self.battle_rows, self.names)
 
 
 def build(rows, names):
@@ -170,7 +225,7 @@ def main():
             # the tracker page reads this one
             targets.append(Path("site/battles.json"))
         for t in targets:
-            t.write_text(json.dumps(battles, indent=2), encoding="utf-8")
+            write_atomic(t, render_json(battles))
             wrote_json.append(str(t))
 
     # summary
