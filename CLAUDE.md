@@ -25,4 +25,4 @@ cd site && python3 -m http.server 8001       # view the page
 ## Test / deploy
 
 - No test suite. Verify page changes by rendering it, e.g. headless Chrome `--screenshot` against the local server.
-- No deploy config in the repo. `site/` is plain static files; pushing to `main` is the ship step.
+- Public page: https://skyler-battle-watcher.vercel.app, deployed by CLI (`cd site && vercel deploy --prod`), not by git push. Off localhost the pages read the Supabase feed the logger pushes to (`public_feed.py`, `site/feed.js`).
