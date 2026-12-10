@@ -8,9 +8,11 @@ recoverable from the stream.
     python log_battles.py            # defaults to skylerclarkk
     python log_battles.py someoneelse
     python log_battles.py --no-live-json   # raw log only, leave site/battles.json alone
+    python log_battles.py --no-public      # keep the local page, skip the public one
 
 While it runs it also keeps site/battles.json current (rebuilt at most every
-5 seconds, only when something changed) so the tracker page updates live.
+5 seconds, only when something changed) so the tracker page updates live,
+and pushes the same list to the public page's feed (public_feed.py).
 """
 
 import argparse
@@ -34,11 +36,14 @@ from TikTokLive.events import (
 )
 
 import parse_battles
+import public_feed
 
 ap = argparse.ArgumentParser()
 ap.add_argument("username", nargs="?", default="skylerclarkk")
 ap.add_argument("--no-live-json", action="store_true",
                 help="don't keep site/battles.json updated while running")
+ap.add_argument("--no-public", action="store_true",
+                help="don't push the battles list to the public hosted page")
 ARGS = ap.parse_args()
 
 USERNAME = ARGS.username.lstrip("@")
@@ -57,6 +62,7 @@ DEBOUNCE_S = 5.0
 live = parse_battles.LiveBattles()
 last_written = None  # bytes of the last site/battles.json we wrote
 flusher = None
+feed = None if (LIVE_JSON is None or ARGS.no_public) else public_feed.PublicFeed()
 
 
 def seed_live():
@@ -67,6 +73,8 @@ def seed_live():
         live.add(row)
     if LIVE_JSON.exists():
         last_written = LIVE_JSON.read_bytes()
+    if feed is not None:
+        feed.push(parse_battles.render_json(live.battles()))
 
 
 def flush_live():
@@ -82,6 +90,8 @@ def flush_live():
             parse_battles.write_atomic(LIVE_JSON, data)
             last_written = data
             print(f"updated {LIVE_JSON}")
+            if feed is not None:
+                feed.push(data)
     except Exception:
         live.dirty = True  # try again next tick
         print("live json rebuild failed (connection kept):", file=sys.stderr)
@@ -163,6 +173,9 @@ async def on_gift(event):
 
 
 if __name__ == "__main__":
+    if feed is not None and not feed.enabled:
+        print("public feed off: no write key in Keychain (service skyler-battle-feed)",
+              file=sys.stderr)
     if LIVE_JSON is not None:
         t0 = time.monotonic()
         try:
@@ -176,3 +189,5 @@ if __name__ == "__main__":
         client.run()
     finally:
         flush_live()
+        if feed is not None:
+            feed.wait()

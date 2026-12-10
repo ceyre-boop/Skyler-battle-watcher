@@ -50,6 +50,7 @@
 </head>
 <body>
 <div class="box" id="box"></div>
+<script src="feed.js"></script>
 <script>
 const OWNER = "skylerclarkk";
 const fmt = n => n.toLocaleString("en-US");
@@ -102,8 +103,7 @@ function paint(battles){
 
 async function tick(){
   try{
-    const r = await fetch("battles.json?t=" + Date.now(), {cache:"no-store"});
-    if(r.ok) paint(await r.json());
+    paint(JSON.parse(await fetchBattlesText()));
   }catch(e){ /* keep the last frame on screen rather than flashing an error */ }
 }
 tick();

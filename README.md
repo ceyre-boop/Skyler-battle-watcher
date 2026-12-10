@@ -21,7 +21,14 @@ rebuild is logged and the connection stays up. The raw JSONL is unchanged and st
 source of truth; `parse_battles.py` produces the same file from it byte for byte. Turn
 it off with `python log_battles.py --no-live-json`.
 
-Still single-creator. Multi-creator and always-on hosting stay gated until this holds
+**Public page.** https://skyler-battle-watcher.vercel.app (and `/overlay.html`). The
+logger pushes each new battles list to a one-row Supabase table (`skyler_battle_feed`,
+public read-only); the hosted page reads that, localhost still reads `battles.json`.
+Writes go through `skyler_put_battles`, which checks a key kept in the macOS Keychain
+(service `skyler-battle-feed`). The public page only moves while the logger runs on this
+Mac. Skip the push with `--no-public`.
+
+Still single-creator. Multi-creator and always-on logging stay gated until this holds
 across several nights.
 
 ## Why not the official TikTok API
@@ -93,9 +100,9 @@ cd site && python3 -m http.server 8000 # open http://localhost:8000
 ```
 
 `site/` is a single static page with no build step and no dependencies — it reads
-`battles.json` sitting next to it and re-reads every 20 seconds, so leaving it open
-during a live session tracks the running battle. It deploys as-is to GitHub Pages,
-Vercel or anything else that serves static files.
+`battles.json` sitting next to it (or, off localhost, the public feed — see `feed.js`)
+and re-reads every 5 seconds, so leaving it open during a live session tracks the
+running battle. Redeploy with `cd site && vercel deploy --prod`.
 
 ## What the first real log showed
 

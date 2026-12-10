@@ -31,6 +31,7 @@
   <div id="list"></div>
 </div>
 
+<script src="feed.js"></script>
 <script>
 const OWNER = "skylerclarkk";
 const $ = id => document.getElementById(id);
@@ -68,12 +69,11 @@ function render(battles){
 
 async function load(){
   try{
-    const r = await fetch("battles.json?t=" + Date.now(), {cache:"no-store"});
-    if(!r.ok) throw new Error(r.status);
-    render(await r.json());
+    render(JSON.parse(await fetchBattlesText()));
   }catch(e){
-    $("list").innerHTML = `<div class="dim">Can't read battles.json — run
-      <code>python3 parse_battles.py logs --json</code> first.</div>`;
+    $("list").innerHTML = IS_LOCAL ? `<div class="dim">Can't read battles.json — run
+      <code>python3 parse_battles.py logs --json</code> first.</div>`
+      : `<div class="dim">Can't reach the battle feed right now. Retrying…</div>`;
   }
 }
 load();
