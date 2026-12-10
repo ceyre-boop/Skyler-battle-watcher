@@ -8,6 +8,7 @@ failed push never blocks the TikTok connection; only the newest payload is sent.
 """
 
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -19,6 +20,10 @@ PUBLISHABLE_KEY = "sb_publishable_ulxY26MDDxbCdDFmaJRDOA_ghf31Tdq"
 
 
 def _write_key():
+    # Linux server (no Keychain): the key comes from the environment.
+    env_key = os.environ.get("SKYLER_FEED_KEY", "").strip()
+    if env_key:
+        return env_key
     try:
         r = subprocess.run(
             ["security", "find-generic-password", "-s", "skyler-battle-feed", "-a", "writer", "-w"],
