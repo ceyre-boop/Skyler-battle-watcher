@@ -75,6 +75,15 @@ python parse_battles.py logs --json  # also writes battles.json
 Output, one row per battle: `battle_id, opened_utc, status, winner, owner_place,
 owner_score, opponents, all_scores`.
 
+## On stream
+
+`site/overlay.html` is a stream overlay: live standings, score bars, the margin between
+1st and 2nd, and tonight's W/L. Background is transparent, so in OBS add a **Browser
+Source** pointing at `http://localhost:8000/overlay.html`, 900 x 420, and it composites
+over the stream. It polls every 3 seconds.
+
+It shows the battle in progress; between battles it holds the last result.
+
 ## The page
 
 ```bash
