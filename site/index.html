@@ -4,427 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skyler — Battle Record</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#efebe5; --card:#f8f7f4; --card-2:#f2ede8; --line:#f3d3dc; --line-2:#e6ddd5;
-    --ink:#1f1a17; --dim:#6f6660; --faint:#9a918a;
-    --pink:#e8175d; --pink-soft:#f4a3bd; --pink-wash:#fde7ee;
-    --gold:#c98a00; --gold-wash:#fbefd0; --other:#8c8178;
-    --num:"Anton","Impact","Arial Narrow",sans-serif;
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0;background:var(--bg);color:var(--ink);
-    font:15px/1.5 "Poppins",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-    -webkit-font-smoothing:antialiased;
-  }
-  .wrap{max-width:980px;margin:0 auto;padding:36px 22px 72px}
-
-  /* ---------- header ---------- */
-  .title{display:flex;align-items:center;gap:12px;margin:0}
-  .title .star{color:var(--pink);font-size:30px;line-height:1}
-  .title h1{font-size:30px;font-weight:800;letter-spacing:-.015em;margin:0}
-  .sub{color:var(--dim);font-size:16px;margin:6px 0 0}
-  .sub b{color:var(--pink);font-weight:700}
-  .meta{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--faint);font-size:13px}
-  .pulse{width:8px;height:8px;border-radius:50%;background:var(--pink);display:inline-block;
-         animation:p 1.4s ease-in-out infinite}
-  @keyframes p{0%,100%{opacity:1}50%{opacity:.25}}
-
-  h2{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:800;margin:38px 0 4px;letter-spacing:-.01em}
-  h2 .star{color:var(--pink);font-size:18px}
-  .h2sub{color:var(--dim);font-size:14px;margin:0 0 14px}
-
-  .card{background:var(--card);border:1.5px solid var(--line);border-radius:18px}
-
-  /* ---------- live hero ---------- */
-  .hero{margin-top:26px;padding:22px 24px;position:relative;overflow:hidden;
-        border-color:var(--pink);box-shadow:0 10px 30px -14px rgba(232,23,93,.45)}
-  .hero::before{content:"";position:absolute;inset:0;pointer-events:none;
-        background:radial-gradient(600px 160px at 100% 0,var(--pink-wash),transparent 70%)}
-  .live-top{display:flex;align-items:center;gap:12px;margin-bottom:16px;position:relative}
-  .pill{display:inline-flex;align-items:center;gap:7px;background:var(--pink);color:#fff;
-        font-weight:800;font-size:12px;letter-spacing:.12em;padding:5px 12px;border-radius:999px}
-  .pill .pulse{background:#fff}
-  .clock{font-family:var(--num);font-size:22px;color:var(--ink);letter-spacing:.02em}
-  .standing{margin-left:auto;text-align:right}
-  .standing .big{font-family:var(--num);font-size:34px;line-height:1;color:var(--pink)}
-  .standing .cap{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
-  .lrow{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:14px;padding:9px 0;position:relative}
-  .lrow + .lrow{border-top:1px solid var(--line-2)}
-  .lrow .nm{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .lrow.me .nm{color:var(--pink);font-weight:700}
-  .lrow .sc{font-family:var(--num);font-size:26px;font-variant-numeric:tabular-nums}
-  .track{grid-column:2/4;height:8px;background:var(--card-2);border-radius:4px;overflow:hidden;margin-top:-4px}
-  .track i{display:block;height:100%;background:var(--other);border-radius:0 4px 4px 0;transition:width .7s cubic-bezier(.22,1,.36,1)}
-  .lrow.me .track i{background:var(--pink)}
-  .gap-note{margin-top:12px;font-size:14px;color:var(--dim);position:relative}
-  .gap-note b{color:var(--ink)}
-
-  /* ---------- rank badge (shared) ---------- */
-  .rank{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
-        font-family:var(--num);font-size:19px;color:#fff;background:var(--pink)}
-  .rank.r1{background:var(--pink)}
-  .rank.dim{background:var(--card-2);color:var(--dim)}
-
-  /* ---------- stat tiles ---------- */
-  .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:26px}
-  .tile{padding:16px 16px 14px}
-  .tile .n{font-family:var(--num);font-size:34px;line-height:1.05;color:var(--pink);font-variant-numeric:tabular-nums}
-  .tile .n small{font-size:20px;color:var(--faint)}
-  .tile .l{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-top:4px}
-
-  /* ---------- placings ---------- */
-  .places{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .place{padding:14px 16px;display:flex;align-items:center;gap:14px}
-  .place .n{font-family:var(--num);font-size:30px;line-height:1}
-  .place .l{font-size:12px;color:var(--dim)}
-
-  /* ---------- score chart ---------- */
-  .chart{padding:18px 18px 10px;position:relative}
-  .chart svg{display:block;width:100%;height:auto;overflow:visible}
-  .chart .tick{font:500 11px "Poppins",sans-serif;fill:var(--faint)}
-  .chart .tick.day{font-weight:700;fill:var(--dim)}
-  .chart .grid{stroke:var(--line-2);stroke-width:1}
-  .chart .col{fill:var(--pink)}
-  .chart .hit{fill:transparent;cursor:pointer}
-  .chart .hit:hover + .col,.chart .col.on{fill:#c40f4b}
-  .chart .lab{font:600 12px "Poppins",sans-serif;fill:var(--ink)}
-  .chart .win{font-size:12px;fill:var(--gold)}
-  .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;
-       padding:8px 11px;border-radius:10px;white-space:nowrap;opacity:0;transform:translate(-50%,-100%);
-       transition:opacity .12s;line-height:1.35}
-  .tip b{font-family:var(--num);font-weight:400;font-size:18px;letter-spacing:.02em}
-  .legend{display:flex;gap:16px;font-size:12px;color:var(--dim);padding:16px 4px 2px}
-  .legend span{display:inline-flex;align-items:center;gap:6px}
-  .legend i{width:10px;height:10px;border-radius:3px;background:var(--pink);display:inline-block}
-
-  /* ---------- rivals ---------- */
-  .rivals{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
-  .rival{padding:14px 16px;display:flex;align-items:center;gap:12px}
-  .rival .av{width:40px;height:40px;border-radius:12px;background:var(--pink-wash);border:1.5px solid var(--line);
-             display:grid;place-items:center;font-weight:800;color:var(--pink);font-size:17px;flex:none}
-  .rival .who{flex:1;min-width:0}
-  .rival .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .rival .rec{font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rival .h2h{text-align:right}
-  .rival .h2h .n{font-family:var(--num);font-size:24px;line-height:1}
-  .rival .h2h .n.up{color:var(--pink)}
-  .rival .h2h .cap{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
-
-  /* ---------- battle list (the canva rows) ---------- */
-  .battle{margin-bottom:14px;overflow:hidden}
-  .battle summary{list-style:none;display:grid;grid-template-columns:auto auto 1fr auto auto;
-                  align-items:center;gap:18px;padding:18px 22px;cursor:pointer}
-  .battle summary::-webkit-details-marker{display:none}
-  .battle .rank{width:48px;height:48px;border-radius:11px;font-size:26px}
-  .icon{width:76px;height:76px;border-radius:14px;background:var(--card-2);border:1.5px solid var(--line-2);
-        display:grid;place-items:center;font-size:30px;color:var(--pink-soft)}
-  .icon.won{background:var(--gold-wash);border-color:#f2d58a;color:var(--gold)}
-  .what .t{font-weight:600;font-size:17px;line-height:1.35}
-  .what .t .vs{color:var(--faint);font-weight:500}
-  .what .d{font-size:13px;color:var(--dim);margin-top:3px}
-  .tag{font-size:11px;font-weight:800;letter-spacing:.1em;padding:4px 10px;border-radius:999px;white-space:nowrap}
-  .tag.won{background:var(--gold-wash);color:var(--gold)}
-  .tag.lost{background:var(--card-2);color:var(--dim)}
-  .tag.live{background:var(--pink);color:#fff}
-  .pts{text-align:right;min-width:120px}
-  .pts .n{font-family:var(--num);font-size:34px;line-height:1;color:var(--pink);font-variant-numeric:tabular-nums}
-  .pts .cap{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-top:2px}
-  .chev{color:var(--faint);transition:transform .2s;font-size:14px}
-  details[open] .chev{transform:rotate(180deg)}
-  .detail{padding:2px 22px 18px 22px;border-top:1.5px dashed var(--line)}
-  .detail .lrow{grid-template-columns:28px 1fr auto}
-  .detail .rank{width:28px;height:28px;font-size:15px;border-radius:8px}
-  .detail .lrow .sc{font-size:21px}
-  .battle summary > .chev{grid-column:auto}
-
-  .empty{color:var(--dim);text-align:center;padding:56px 0}
-  .empty code{background:var(--card-2);padding:2px 6px;border-radius:6px}
-  footer{color:var(--faint);font-size:12.5px;margin-top:34px;text-align:center}
-
-  @media(max-width:760px){
-    .tiles{grid-template-columns:repeat(2,1fr)}
-    .tiles .tile:first-child{grid-column:1/3}
-    .places{grid-template-columns:repeat(2,1fr)}
-    .battle summary{grid-template-columns:auto 1fr auto;gap:12px;padding:14px}
-    .battle summary .icon,.battle summary .tag,.battle summary .chev{display:none}
-    .battle .rank{width:40px;height:40px;font-size:22px}
-    .pts{min-width:0}.pts .n{font-size:26px}
-    .what .t{font-size:15px}
-    .title h1{font-size:24px}
-  }
+  body{margin:0;background:#faf8f5;color:#1f1a17;
+       font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:640px;margin:0 auto;padding:40px 20px 60px}
+  h1{font-size:24px;margin:0}
+  .dim{color:#8a817a}
+  .record{font-size:56px;font-weight:800;line-height:1;margin:28px 0 6px;color:#e8175d}
+  .live{border:2px solid #e8175d;border-radius:12px;padding:14px 16px;margin:28px 0}
+  .live b{color:#e8175d}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #ece6df}
+  .row .score{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .me{color:#e8175d;font-weight:700}
+  .won{color:#e8175d;font-weight:700}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:#8a817a;margin:36px 0 4px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="title"><span class="star">★</span><h1>Skyler's Battle Record</h1></div>
-  <p class="sub">Every PK battle on <b>@skylerclarkk</b>'s LIVE, read straight from TikTok.</p>
-  <div class="meta"><span class="pulse"></span><span id="updated">loading…</span></div>
-
+  <h1>Skyler's Battle Record</h1>
+  <div class="dim" id="updated">loading…</div>
+  <div class="record" id="record"></div>
+  <div class="dim" id="best"></div>
   <div id="live"></div>
-  <div class="tiles" id="tiles"></div>
-
-  <h2><span class="star">★</span>Where she finishes</h2>
-  <p class="h2sub">Placing in every finished battle.</p>
-  <div class="places" id="places"></div>
-
-  <h2><span class="star">★</span>Points per battle</h2>
-  <p class="h2sub">Skyler's final score, oldest to newest. ★ marks a win. Hover a bar for the details.</p>
-  <div class="card chart" id="chart"></div>
-
-  <h2><span class="star">★</span>Rivals</h2>
-  <p class="h2sub">Everyone she's battled. Head-to-head counts how often she finished above them.</p>
-  <div class="rivals" id="rivals"></div>
-
-  <h2><span class="star">★</span>Every battle</h2>
-  <p class="h2sub">Newest first. <b style="color:var(--pink)">Tap a battle for the full scoreboard!</b></p>
+  <h2>Battles</h2>
   <div id="list"></div>
-
-  <footer>PK battle results read from TikTok LIVE · refreshes every 5 seconds</footer>
 </div>
 
 <script>
 const OWNER = "skylerclarkk";
+const $ = id => document.getElementById(id);
 const fmt = n => (n ?? 0).toLocaleString("en-US");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const $ = id => document.getElementById(id);
 const ord = n => n + (["th","st","nd","rd"][(n%100>10&&n%100<14)?0:(n%10<4?n%10:0)] || "th");
-
-function when(iso, withTime = true){
-  if(!iso) return "";
-  return new Date(iso).toLocaleString("en-US", withTime
-    ? {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}
-    : {month:"short", day:"numeric"});
-}
-
-const openState = new Set();   // keep expanded battles open across refreshes
-let liveStart = null;
-
-/* ---------- live hero ---------- */
-function renderLive(b){
-  if(!b){ $("live").innerHTML = ""; liveStart = null; return; }
-  liveStart = b.opened_utc ? new Date(b.opened_utc) : null;
-  const top = Math.max(...b.players.map(p => p.score), 1);
-  const me = b.players.find(p => p.handle === OWNER);
-  let note = "";
-  if(me){
-    const leader = b.players[0];
-    if(me.place === 1 && b.players[1]){
-      note = `Skyler leads by <b>${fmt(me.score - b.players[1].score)}</b> over @${esc(b.players[1].handle)}.`;
-    }else if(me.place > 1){
-      note = `<b>${fmt(leader.score - me.score)}</b> behind @${esc(leader.handle)} for 1st.`;
-    }
-  }
-  $("live").innerHTML = `
-    <div class="card hero">
-      <div class="live-top">
-        <span class="pill"><span class="pulse"></span>LIVE NOW</span>
-        <span class="clock" id="clock"></span>
-        ${me ? `<div class="standing"><div class="big">${ord(me.place)}</div><div class="cap">Skyler right now</div></div>` : ""}
-      </div>
-      ${b.players.map(p => `
-        <div class="lrow ${p.handle===OWNER?"me":""}">
-          <div class="rank ${p.place===1?"r1":"dim"}">${p.place}</div>
-          <div class="nm">@${esc(p.handle)}</div>
-          <div class="sc">${fmt(p.score)}</div>
-          <div class="track"><i style="width:${(p.score/top*100).toFixed(1)}%"></i></div>
-        </div>`).join("")}
-      ${note ? `<div class="gap-note">${note}</div>` : ""}
-    </div>`;
-  tick();
-}
-function tick(){
-  const el = $("clock");
-  if(!el || !liveStart) return;
-  const s = Math.max(0, Math.floor((Date.now() - liveStart) / 1000));
-  el.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")} in`;
-}
-setInterval(tick, 1000);
-
-/* ---------- stat tiles + placings ---------- */
-function renderStats(all, done){
-  const wins = done.filter(b => b.owner_won).length;
-  const mine = done.filter(b => b.owner_score != null);
-  const best = all.reduce((m,b) => Math.max(m, b.owner_score || 0), 0);
-  const total = mine.reduce((s,b) => s + b.owner_score, 0);
-  const placed = done.filter(b => b.owner_place);
-  const avgPlace = placed.length ? placed.reduce((s,b) => s + b.owner_place, 0) / placed.length : 0;
-  const rate = done.length ? Math.round(wins / done.length * 100) : 0;
-
-  $("tiles").innerHTML = [
-    [`${wins}<small> – </small>${done.length - wins}`, "Record (W – L)"],
-    [`${rate}<small>%</small>`, "Win rate"],
-    [fmt(best), "Best score"],
-    [placed.length ? avgPlace.toFixed(1) : "—", "Average place"],
-    [fmt(total), "Total points"],
-  ].map(([n,l]) => `<div class="card tile"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
-
-  const maxPlace = Math.max(4, ...placed.map(b => b.owner_place));
-  const places = [];
-  for(let i = 1; i <= maxPlace; i++){
-    const c = placed.filter(b => b.owner_place === i).length;
-    places.push(`<div class="card place">
-      <div class="rank ${i===1?"r1":"dim"}">${i}</div>
-      <div><div class="n">${c}</div><div class="l">${ord(i)} place finish${c===1?"":"es"}</div></div>
-    </div>`);
-  }
-  $("places").innerHTML = places.join("");
-}
-
-/* ---------- points-per-battle column chart ---------- */
-function renderChart(all){
-  const data = all.filter(b => b.owner_score != null);
-  if(!data.length){ $("chart").innerHTML = `<div class="empty">No scores yet.</div>`; return; }
-  const W = 900, H = 270, L = 44, R = 8, T = 22, B = 34;
-  const max = Math.max(...data.map(b => b.owner_score), 1);
-  const step = [1000,2000,5000,10000,20000,25000,50000,100000,200000,500000]
-    .find(s => max / s <= 5) || 1000000;
-  const yMax = Math.ceil(max / step) * step;
-  const y = v => T + (H - T - B) * (1 - v / yMax);
-  const band = (W - L - R) / data.length;
-  const bw = Math.min(24, band * 0.6);
-  const bestIdx = data.reduce((bi,b,i,a) => b.owner_score > a[bi].owner_score ? i : bi, 0);
-
-  let g = "";
-  for(let v = 0; v <= yMax; v += step){
-    g += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/>
-          <text class="tick" x="${L-8}" y="${y(v)+4}" text-anchor="end">${v >= 10000 ? (v/1000)+"K" : fmt(v)}</text>`;
-  }
-  let cols = "";
-  data.forEach((b,i) => {
-    const cx = L + band * (i + .5), x = cx - bw/2, top = y(b.owner_score), base = y(0);
-    const h = Math.max(base - top, 1), r = Math.min(4, h);
-    // 4px rounded data-end, square at the baseline
-    const d = `M${x},${base} V${top+r} Q${x},${top} ${x+r},${top} H${x+bw-r} Q${x+bw},${top} ${x+bw},${top+r} V${base} Z`;
-    cols += `<rect class="hit" data-i="${i}" x="${L + band*i}" y="${T}" width="${band}" height="${H-T-B}"/>
-             <path class="col" data-i="${i}" d="${d}"/>`;
-    if(b.owner_won && b.status === "finished") cols += `<text class="win" x="${cx}" y="${top - (i===bestIdx?20:6)}" text-anchor="middle">★</text>`;
-    if(i === bestIdx) cols += `<text class="lab" x="${cx}" y="${top - 6}" text-anchor="middle">${fmt(b.owner_score)}</text>`;
-    const show = data.length <= 12 || i % Math.ceil(data.length / 12) === 0;
-    const day = when(b.opened_utc,false), prevDay = i ? when(data[i-1].opened_utc,false) : null;
-    const t = b.opened_utc ? new Date(b.opened_utc).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}) : "";
-    if(show) cols += `<text class="tick" x="${cx}" y="${H-12}" text-anchor="middle">${t}</text>`;
-    if(day !== prevDay) cols += `<text class="tick day" x="${cx}" y="${H+4}" text-anchor="middle">${day}</text>`;
-  });
-
-  $("chart").innerHTML = `
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Skyler's points per battle">${g}${cols}</svg>
-    <div class="legend"><span><i></i>Skyler's points</span><span><b style="color:var(--gold)">★</b> win</span></div>
-    <div class="tip" id="tip"></div>`;
-
-  const svg = $("chart").querySelector("svg"), tip = $("tip");
-  svg.querySelectorAll(".hit").forEach(h => {
-    h.addEventListener("mouseenter", () => {
-      const i = +h.dataset.i, b = data[i];
-      svg.querySelector(`.col[data-i="${i}"]`).classList.add("on");
-      const box = svg.getBoundingClientRect(), s = box.width / W;
-      tip.innerHTML = `<b>${fmt(b.owner_score)}</b> · ${b.owner_place ? ord(b.owner_place) : "—"} place
-        ${b.status !== "finished" ? " · live" : ""}<br>${when(b.opened_utc)} · vs ${b.opponents.map(o => "@"+esc(o)).join(", ")}`;
-      tip.style.left = (18 + (L + band*(i+.5)) * s) + "px";
-      tip.style.top = (18 + y(b.owner_score) * s - 8) + "px";
-      tip.style.opacity = 1;
-    });
-    h.addEventListener("mouseleave", () => {
-      svg.querySelectorAll(".col.on").forEach(c => c.classList.remove("on"));
-      tip.style.opacity = 0;
-    });
-  });
-}
-
-/* ---------- rivals ---------- */
-function renderRivals(done){
-  const r = {};
-  for(const b of done){
-    const me = b.players.find(p => p.handle === OWNER);
-    for(const p of b.players){
-      if(p.handle === OWNER) continue;
-      const x = r[p.handle] ||= {handle:p.handle, met:0, above:0, best:0};
-      x.met++; x.best = Math.max(x.best, p.score);
-      if(me && me.place < p.place) x.above++;
-    }
-  }
-  const list = Object.values(r).sort((a,b) => b.met - a.met || b.best - a.best);
-  $("rivals").innerHTML = list.length ? list.map(x => `
-    <div class="card rival">
-      <div class="av">${esc(x.handle.replace(/[^a-z0-9]/gi,"").slice(0,1).toUpperCase() || "?")}</div>
-      <div class="who">
-        <div class="nm">@${esc(x.handle)}</div>
-        <div class="rec">${x.met} battle${x.met===1?"":"s"} · best ${fmt(x.best)}</div>
-      </div>
-      <div class="h2h">
-        <div class="n ${x.above*2 >= x.met ? "up" : ""}">${x.above}–${x.met - x.above}</div>
-        <div class="cap">H2H</div>
-      </div>
-    </div>`).join("") : `<div class="empty">No finished battles yet.</div>`;
-}
-
-/* ---------- battle list ---------- */
-function renderList(all){
-  const rows = all.slice().reverse();
-  $("list").innerHTML = rows.length ? rows.map(b => {
-    const live = b.status !== "finished";
-    const top = Math.max(...b.players.map(p => p.score), 1);
-    const tag = live ? `<span class="tag live">LIVE</span>`
-      : b.owner_won ? `<span class="tag won">WON</span>`
-      : `<span class="tag lost">${b.owner_place ? ord(b.owner_place).toUpperCase() : "—"}</span>`;
-    const size = b.players.length === 2 ? "1-on-1" : `${b.players.length}-way`;
-    return `<details class="card battle" data-id="${esc(b.battle_id)}" ${openState.has(b.battle_id) ? "open" : ""}>
-      <summary>
-        <div class="rank ${b.owner_place===1?"r1":(b.owner_place?"":"dim")}">${b.owner_place ?? "–"}</div>
-        <div class="icon ${b.owner_won && !live?"won":""}">★</div>
-        <div class="what">
-          <div class="t"><span class="vs">vs</span> ${b.opponents.map(o => "@"+esc(o)).join(", ")}</div>
-          <div class="d">${when(b.opened_utc)} · ${size}${live ? " · in progress" : ""}</div>
-        </div>
-        ${tag}
-        <div class="pts"><div class="n">${fmt(b.owner_score)}</div><div class="cap">Skyler's points</div></div>
-      </summary>
-      <div class="detail">
-        ${b.players.map(p => `
-          <div class="lrow ${p.handle===OWNER?"me":""}">
-            <div class="rank ${p.place===1?"r1":"dim"}">${p.place}</div>
-            <div class="nm">@${esc(p.handle)}</div>
-            <div class="sc">${fmt(p.score)}</div>
-            <div class="track"><i style="width:${(p.score/top*100).toFixed(1)}%"></i></div>
-          </div>`).join("")}
-      </div>
-    </details>`;
-  }).join("") : `<div class="empty">No battles recorded yet.</div>`;
-
-  $("list").querySelectorAll("details").forEach(d => d.addEventListener("toggle", () => {
-    d.open ? openState.add(d.dataset.id) : openState.delete(d.dataset.id);
-  }));
-}
+const when = iso => iso ? new Date(iso).toLocaleString("en-US",
+  {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}) : "";
 
 function render(battles){
   const done = battles.filter(b => b.status === "finished");
   const live = battles.filter(b => b.status !== "finished").pop();
-  renderLive(live);
-  renderStats(battles, done);
-  renderChart(battles);
-  renderRivals(done);
-  renderList(battles);
-  $("updated").textContent = (live ? "Battle in progress · " : "") + "updated " +
-    new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit"});
+  const wins = done.filter(b => b.owner_won).length;
+  const best = battles.reduce((m,b) => Math.max(m, b.owner_score || 0), 0);
+
+  $("record").textContent = `${wins}–${done.length - wins}`;
+  $("best").textContent = `wins–losses · best score ${fmt(best)}`;
+
+  $("live").innerHTML = live ? `<div class="live"><b>● LIVE NOW</b>
+    ${live.players.map(p => `<div class="row ${p.handle===OWNER?"me":""}">
+      <span>${p.place}. @${esc(p.handle)}</span><span class="score">${fmt(p.score)}</span></div>`).join("")}
+    </div>` : "";
+
+  $("list").innerHTML = done.length ? done.slice().reverse().map(b => `
+    <div class="row">
+      <span>${b.owner_won ? `<span class="won">Won</span>` : (b.owner_place ? ord(b.owner_place) : "—")}
+        <span class="dim">vs ${b.opponents.map(o => "@"+esc(o)).join(", ")} · ${when(b.opened_utc)}</span></span>
+      <span class="score">${fmt(b.owner_score)}</span>
+    </div>`).join("") : `<div class="dim">No battles yet.</div>`;
+
+  $("updated").textContent = "updated " + new Date().toLocaleTimeString("en-US",
+    {hour:"numeric", minute:"2-digit"});
 }
 
-let lastText = null;
 async function load(){
   try{
     const r = await fetch("battles.json?t=" + Date.now(), {cache:"no-store"});
     if(!r.ok) throw new Error(r.status);
-    const text = await r.text();
-    if(text !== lastText){ lastText = text; render(JSON.parse(text)); }
-    else $("updated").textContent = $("updated").textContent.replace(/updated .*/, "updated " +
-      new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit"}));
+    render(await r.json());
   }catch(e){
-    $("list").innerHTML = `<div class="empty">Can't read <code>battles.json</code>.<br>
-      Run <code>python3 parse_battles.py logs --json</code> first.</div>`;
+    $("list").innerHTML = `<div class="dim">Can't read battles.json — run
+      <code>python3 parse_battles.py logs --json</code> first.</div>`;
   }
 }
 load();
