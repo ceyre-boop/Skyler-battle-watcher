@@ -127,8 +127,15 @@ def build(rows, names):
             continue
         b = battles.setdefault(
             bid,
-            {"battle_id": bid, "opened": None, "finished": None, "teams": {}},
+            {"battle_id": bid, "opened": None, "finished": None, "teams": {},
+             "started": None},
         )
+        if b["started"] is None:
+            # joined mid-battle: no OPEN, but battleSettings has the start time
+            ms = (data.get("battleSettings") or {}).get("startTimeMs")
+            if ms and str(ms) != "0":
+                b["started"] = datetime.fromtimestamp(
+                    int(ms) / 1000, tz=timezone.utc).isoformat()
 
         if row["kind"] == "battle":
             action = data.get("action")
@@ -143,6 +150,12 @@ def build(rows, names):
                 if not tid or tid == "0":
                     continue
                 b["teams"][tid] = int(team.get("teamTotalScore") or 0)
+            if not data.get("teamArmies"):
+                # 1-on-1 battles send no teamArmies: score is per-anchor hostscore
+                for aid, side in (data.get("armies") or {}).items():
+                    if not aid or str(aid) == "0" or not isinstance(side, dict):
+                        continue
+                    b["teams"][str(aid)] = int(side.get("hostscore") or 0)
 
     out = []
     for b in battles.values():
@@ -168,7 +181,7 @@ def build(rows, names):
         out.append(
             {
                 "battle_id": b["battle_id"],
-                "opened_utc": b["opened"],
+                "opened_utc": b["opened"] or b["started"],
                 "finished_utc": b["finished"],
                 "status": "finished" if b["finished"] else "in_progress",
                 "players": players,
